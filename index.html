@@ -1,0 +1,534 @@
+
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <title>あなたはサンタを信じますか？</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: sans-serif;
+      overflow: hidden;
+    }
+
+    /* 最初の画面 */
+    #opening {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding:
+        max(45px, env(safe-area-inset-top))
+        20px
+        max(30px, env(safe-area-inset-bottom));
+      color: white;
+      text-align: center;
+      background-image: url("壁紙.jpeg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      overflow: hidden;
+    }
+
+    #opening::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+    }
+
+    #opening > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    #date {
+      margin-top: 35px;
+      font-size: 18px;
+      font-weight: 400;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.5);
+    }
+
+    #clock {
+      margin-top: 5px;
+      font-size: clamp(65px, 18vw, 100px);
+      font-weight: 300;
+      line-height: 1.1;
+      letter-spacing: -3px;
+      text-shadow: 0 3px 8px rgba(0,0,0,0.5);
+    }
+
+    #notification {
+      width: 100%;
+      max-width: 420px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 18px;
+      border-radius: 17px;
+      background: rgba(245, 245, 245, 0.88);
+      color: #222;
+      text-align: left;
+      border: 1px solid rgba(255,255,255,0.4);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #notification:active {
+      transform: translate(-50%, -50%) scale(0.98);
+    }
+
+    #notification-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #555;
+    }
+
+    #notification-app {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    #line-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: #06c755;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    #notification-title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    #notification-message {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    #notification-time {
+      font-size: 11px;
+      color: #777;
+    }
+
+    #tap-guide {
+      position: absolute;
+      top: calc(50% + 100px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: white;
+      text-shadow: 0 1px 5px black;
+      white-space: nowrap;
+    }
+
+    /* ゲーム画面 */
+    #game {
+      display: none;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    typebot-standard {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- 最初の画面 -->
+  <div id="opening">
+
+    <div id="date"></div>
+    <div id="clock"></div>
+
+    <div id="notification">
+
+      <div id="notification-header">
+
+        <div id="notification-app">
+          <div id="line-icon">L</div>
+          <span>LINE</span>
+        </div>
+
+        <span id="notification-time">今</span>
+
+      </div>
+
+      <div id="notification-title">
+        サンタクロースから通知が来ています
+      </div>
+
+      <div id="notification-message">
+        チャットの開始は、この通知をタップしてください
+      </div>
+
+    </div>
+
+    <div id="tap-guide">
+      通知をタップして開く
+    </div>
+
+  </div>
+
+
+  <!-- BGM① -->
+  <audio id="bgm1" loop preload="auto">
+    <source src="bgm3.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- BGM② -->
+  <audio id="bgm2" loop preload="auto">
+    <source src="bgm4.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- ボタン効果音 -->
+  <audio id="buttonSound" preload="auto">
+    <source src="button.mp3" type="audio/mpeg">
+  </audio>
+
+
+  <!-- Typebot -->
+  <div id="game">
+    <typebot-standard></typebot-standard>
+  </div>
+
+
+  <script type="module">
+
+    import Typebot from
+      "https://cdn.jsdelivr.net/npm/@typebot.io/js@0/dist/web.js";
+
+
+    const opening = document.getElementById("opening");
+    const notification = document.getElementById("notification");
+    const game = document.getElementById("game");
+
+    const bgm1 = document.getElementById("bgm1");
+    const bgm2 = document.getElementById("bgm2");
+    const buttonSound = document.getElementById("buttonSound");
+
+
+    /* =========================
+       最初はすべての音声を停止
+    ========================= */
+
+    bgm1.pause();
+    bgm1.currentTime = 0;
+    bgm1.muted = true;
+
+    bgm2.pause();
+    bgm2.currentTime = 0;
+    bgm2.muted = true;
+
+
+    /* =========================
+       音量設定
+    ========================= */
+
+    const BGM_VOLUME = 0.2;       // BGM：20%
+    const BUTTON_VOLUME = 0.6;    // 効果音：60%
+
+
+    /* =========================
+       Web Audio APIの設定
+    ========================= */
+
+    let audioContext = null;
+    let bgm1Gain = null;
+    let bgm2Gain = null;
+    let buttonGain = null;
+
+    function setupAudio() {
+
+      if (audioContext) return;
+
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioContextClass) {
+        console.warn("Web Audio APIに対応していません。");
+        return;
+      }
+
+      audioContext = new AudioContextClass();
+
+      /* BGM① */
+
+      const bgm1Source =
+        audioContext.createMediaElementSource(bgm1);
+
+      bgm1Gain = audioContext.createGain();
+      bgm1Gain.gain.value = BGM_VOLUME;
+
+      bgm1Source.connect(bgm1Gain);
+      bgm1Gain.connect(audioContext.destination);
+
+
+      /* BGM② */
+
+      const bgm2Source =
+        audioContext.createMediaElementSource(bgm2);
+
+      bgm2Gain = audioContext.createGain();
+      bgm2Gain.gain.value = BGM_VOLUME;
+
+      bgm2Source.connect(bgm2Gain);
+      bgm2Gain.connect(audioContext.destination);
+
+
+      /* 効果音 */
+
+      const buttonSource =
+        audioContext.createMediaElementSource(buttonSound);
+
+      buttonGain = audioContext.createGain();
+      buttonGain.gain.value = BUTTON_VOLUME;
+
+      buttonSource.connect(buttonGain);
+      buttonGain.connect(audioContext.destination);
+
+    }
+
+
+    /* =========================
+       BGMを切り替える関数
+    ========================= */
+
+    function playBGM(selectedBGM) {
+
+      if (!audioContext) return;
+
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+
+      /* まず両方のBGMを停止 */
+
+      bgm1.pause();
+      bgm1.currentTime = 0;
+      bgm1.muted = true;
+
+      bgm2.pause();
+      bgm2.currentTime = 0;
+      bgm2.muted = true;
+
+
+      /* 選ばれたBGMだけ再生 */
+
+      if (selectedBGM === 1) {
+
+        bgm1.muted = false;
+
+        bgm1.play().catch(error => {
+          console.log("BGM①を再生できませんでした", error);
+        });
+
+      }
+
+      if (selectedBGM === 2) {
+
+        bgm2.muted = false;
+
+        bgm2.play().catch(error => {
+          console.log("BGM②を再生できませんでした", error);
+        });
+
+      }
+
+    }
+
+
+    /* =========================
+       時計・日付の自動更新
+    ========================= */
+
+    function updateClock() {
+
+      const now = new Date();
+
+      document.getElementById("clock").textContent =
+        now.toLocaleTimeString("ja-JP", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        });
+
+      document.getElementById("date").textContent =
+        now.toLocaleDateString("ja-JP", {
+          month: "long",
+          day: "numeric",
+          weekday: "long"
+        });
+
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+
+    /* =========================
+       Typebot・音声の設定
+    ========================= */
+
+    let started = false;
+    let currentInputBlock = null;
+
+
+    /* 通知カードを押したとき */
+
+    notification.addEventListener("click", () => {
+
+      if (started) return;
+
+      started = true;
+
+      /* 音声機能を準備 */
+
+      setupAudio();
+
+      if (audioContext &&
+          audioContext.state === "suspended") {
+
+        audioContext.resume().catch(error => {
+          console.log("音声を再開できませんでした", error);
+        });
+
+      }
+
+
+      /* 最初の画面を消す */
+
+      opening.style.display = "none";
+
+
+      /* ゲーム画面を表示 */
+
+      game.style.display = "block";
+
+
+      /* Typebotを起動 */
+
+      Typebot.initStandard({
+
+        typebot: "santa1206",
+
+
+        /* 現在の入力ブロックを記録 */
+
+        onNewInputBlock: (inputBlock) => {
+
+          currentInputBlock = inputBlock;
+
+        },
+
+
+        /* 回答が送信されたとき */
+
+        onAnswer: ({ message, blockId }) => {
+
+          const isCurrentBlock =
+            currentInputBlock &&
+            currentInputBlock.id === blockId;
+
+
+          /* Buttonsの回答だけ効果音を鳴らす */
+
+          if (
+            isCurrentBlock &&
+            currentInputBlock.type === "choice input"
+          ) {
+
+            if (
+              audioContext &&
+              audioContext.state === "suspended"
+            ) {
+              audioContext.resume();
+            }
+
+            buttonSound.currentTime = 0;
+
+            buttonSound.play().catch(error => {
+              console.log(
+                "効果音を再生できませんでした",
+                error
+              );
+            });
+
+          }
+
+
+          /* =========================
+             BGM①を再生する選択肢
+             「もちろん、信じるよ！」
+          ========================= */
+
+          if (
+            isCurrentBlock &&
+            currentInputBlock.type === "choice input" &&
+            message.trim() === "もちろん、信じるよ！"
+          ) {
+
+            playBGM(1);
+
+          }
+
+
+          /* =========================
+             BGM②を再生する選択肢
+             「信じられるわけないでしょ！」
+          ========================= */
+
+          if (
+            isCurrentBlock &&
+            currentInputBlock.type === "choice input" &&
+            message.trim() === "信じられるわけないでしょ！"
+          ) {
+
+            playBGM(2);
+
+          }
+
+        }
+
+      });
+
+    });
+
+  </script>
+
+</body>
+</html>
