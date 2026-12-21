@@ -64,12 +64,24 @@
       text-shadow: 0 2px 5px rgba(0,0,0,0.5);
     }
 
+    /* 時計 */
     #clock {
       margin-top: 5px;
-      font-size: clamp(65px, 18vw, 100px);
-      font-weight: 300;
+
+      font-family:
+        "ヒラギノ明朝 ProN W6",
+        "Hiragino Mincho ProN",
+        serif;
+
+      font-size: clamp(65px, 18vw, 155px);
+      font-weight: 600;
       line-height: 1.1;
       letter-spacing: -3px;
+
+      /* 半透明の薄紫色 */
+      color: rgba(225, 205, 255, 0.48);
+
+      /* 既存の影はそのまま維持 */
       text-shadow: 0 3px 8px rgba(0,0,0,0.5);
     }
 
